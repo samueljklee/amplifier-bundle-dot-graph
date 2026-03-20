@@ -1,10 +1,12 @@
 """Final verification of complete file tree, imports, scripts, YAML, skills, and file count.
 
-Task 18: Verifies all 42 bundle files are present and functional.
+Task 18: Verifies all 44 bundle files are present and functional.
 Phase A v2: Updated to include 8 new discovery agent and context files.
 Phase B v2: Updated to include 3 new synthesizer sub-recipes (total 38).
 Phase C v2: Updated to include 2 new strategy recipes (total 40).
 Phase D v2: Updated to include 2 new composition recipes (total 42).
+Task 5: Updated to include discovery-architecture-writer agent (total 43).
+Task 6: Updated to include quick discovery pipeline recipe (total 44).
 """
 
 import os
@@ -17,7 +19,7 @@ import yaml
 
 REPO_ROOT = Path(__file__).parent.parent
 
-# The 42 expected bundle files (21 original + 3 Phase A + 3 Phase D recipes + 8 Phase A v2 + 3 Phase B v2 + 2 Phase C v2 + 2 Phase D v2)
+# The 44 expected bundle files (21 original + 3 Phase A + 3 Phase D recipes + 8 Phase A v2 + 3 Phase B v2 + 2 Phase C v2 + 2 Phase D v2 + 1 Task 5 + 1 Task 6)
 EXPECTED_FILES = [
     ".gitignore",
     "bundle.md",
@@ -45,7 +47,7 @@ EXPECTED_FILES = [
     "behaviors/dot-discovery.yaml",
     "context/discovery-awareness.md",
     # Phase D: discovery pipeline recipes
-    "recipes/discovery-pipeline.yaml",
+    "recipes/deep/discovery-pipeline.yaml",
     "recipes/discovery-investigate-topic.yaml",
     "recipes/discovery-synthesize-module.yaml",
     # Phase A v2: new discovery agent and context files
@@ -58,15 +60,19 @@ EXPECTED_FILES = [
     "context/discovery-overview-synthesizer-instructions.md",
     "context/discovery-combiner-instructions.md",
     # Phase B v2: synthesizer sub-recipes
-    "recipes/synthesize-level.yaml",
-    "recipes/synthesize-subsystem.yaml",
-    "recipes/synthesize-overview.yaml",
+    "recipes/deep/synthesize-level.yaml",
+    "recipes/deep/synthesize-subsystem.yaml",
+    "recipes/deep/synthesize-overview.yaml",
     # Phase C v2: strategy recipes
-    "recipes/strategy-topdown.yaml",
-    "recipes/strategy-bottomup.yaml",
+    "recipes/deep/strategy-topdown.yaml",
+    "recipes/deep/strategy-bottomup.yaml",
     # Phase D v2: composition recipes
-    "recipes/discovery-combine.yaml",
-    "recipes/strategy-sequential.yaml",
+    "recipes/deep/discovery-combine.yaml",
+    "recipes/deep/strategy-sequential.yaml",
+    # Task 5: architecture writer agent
+    "agents/discovery-architecture-writer.md",
+    # Task 6: quick discovery pipeline recipe
+    "recipes/quick/discovery-pipeline.yaml",
 ]
 
 SKILL_FILES = [
@@ -78,22 +84,22 @@ SKILL_FILES = [
 ]
 
 
-# --- Step 1: Complete file tree (42 files) ---
+# --- Step 1: Complete file tree (44 files) ---
 
 
 @pytest.mark.parametrize("rel_path", EXPECTED_FILES)
 def test_bundle_file_exists(rel_path):
-    """Step 1: Each of the 42 expected bundle files exists."""
+    """Step 1: Each of the 44 expected bundle files exists."""
     path = REPO_ROOT / rel_path
     assert path.exists(), f"Bundle file missing: {rel_path}"
     assert path.is_file(), f"Expected file but found directory: {rel_path}"
 
 
 def test_total_file_count():
-    """Step 6: Total bundle file count is exactly 42 (40 prior + 2 Phase D v2)."""
+    """Step 6: Total bundle file count is exactly 44 (43 prior + 1 Task 6)."""
     present = [f for f in EXPECTED_FILES if (REPO_ROOT / f).exists()]
-    assert len(present) == 42, (
-        f"Expected 42 bundle files, found {len(present)}. "
+    assert len(present) == 44, (
+        f"Expected 44 bundle files, found {len(present)}. "
         f"Missing: {[f for f in EXPECTED_FILES if f not in present]}"
     )
 

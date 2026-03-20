@@ -26,7 +26,7 @@ from pathlib import Path
 import yaml
 
 REPO_ROOT = Path(__file__).parent.parent
-RECIPE_PATH = REPO_ROOT / "recipes" / "discovery-pipeline.yaml"
+RECIPE_PATH = REPO_ROOT / "recipes" / "deep" / "discovery-pipeline.yaml"
 
 
 # ---------------------------------------------------------------------------
@@ -511,7 +511,7 @@ def test_combine_step_wires_bottomup_dir():
 
 def test_strategy_topdown_sub_recipe_exists():
     """Sub-recipe file strategy-topdown.yaml must exist."""
-    sub_recipe = REPO_ROOT / "recipes" / "strategy-topdown.yaml"
+    sub_recipe = REPO_ROOT / "recipes" / "deep" / "strategy-topdown.yaml"
     assert sub_recipe.exists(), (
         f"Sub-recipe strategy-topdown.yaml not found at {sub_recipe}"
     )
@@ -519,7 +519,7 @@ def test_strategy_topdown_sub_recipe_exists():
 
 def test_strategy_bottomup_sub_recipe_exists():
     """Sub-recipe file strategy-bottomup.yaml must exist."""
-    sub_recipe = REPO_ROOT / "recipes" / "strategy-bottomup.yaml"
+    sub_recipe = REPO_ROOT / "recipes" / "deep" / "strategy-bottomup.yaml"
     assert sub_recipe.exists(), (
         f"Sub-recipe strategy-bottomup.yaml not found at {sub_recipe}"
     )
@@ -527,7 +527,7 @@ def test_strategy_bottomup_sub_recipe_exists():
 
 def test_discovery_combine_sub_recipe_exists():
     """Sub-recipe file discovery-combine.yaml must exist."""
-    sub_recipe = REPO_ROOT / "recipes" / "discovery-combine.yaml"
+    sub_recipe = REPO_ROOT / "recipes" / "deep" / "discovery-combine.yaml"
     assert sub_recipe.exists(), (
         f"Sub-recipe discovery-combine.yaml not found at {sub_recipe}"
     )
@@ -544,4 +544,47 @@ def test_recipe_has_final_output():
     final_output = data.get("final_output", "")
     assert final_output == "combine_result", (
         f"final_output must be 'combine_result', got: {final_output!r}"
+    )
+
+
+# ---------------------------------------------------------------------------
+# node_target context variable (3 tests)
+# ---------------------------------------------------------------------------
+
+
+def test_recipe_context_has_node_target():
+    """Context must declare 'node_target' variable (new in v2)."""
+    data = _load_recipe()
+    ctx = data.get("context", {})
+    assert "node_target" in ctx, (
+        f"Context must declare 'node_target' variable. "
+        f"Found keys: {list(ctx.keys())}"
+    )
+
+
+def test_recipe_context_node_target_default_25():
+    """Context 'node_target' variable must default to '25'."""
+    data = _load_recipe()
+    ctx = data.get("context", {})
+    assert ctx.get("node_target") == "25", (
+        f"node_target default must be '25', got: {ctx.get('node_target')!r}"
+    )
+
+
+def test_recipe_context_has_6_variables():
+    """Context must declare exactly 6 variables after adding node_target."""
+    data = _load_recipe()
+    ctx = data.get("context", {})
+    expected_keys = {
+        "repo_path",
+        "fidelity",
+        "output_dir",
+        "render_png",
+        "strategies",
+        "node_target",
+    }
+    actual_keys = set(ctx.keys())
+    assert actual_keys == expected_keys, (
+        f"Context must have exactly these keys: {sorted(expected_keys)}, "
+        f"got: {sorted(actual_keys)}"
     )
