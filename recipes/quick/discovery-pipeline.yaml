@@ -273,6 +273,7 @@ stages:
               "created_dirs": created,
               "topic_count": len(created),
               "topics_path": str(topics_path),
+              "topics": topics_raw,
           }))
           EOF
 
@@ -284,7 +285,7 @@ stages:
       # -----------------------------------------------------------------------
       - id: "investigate-topics"
         type: "recipe"
-        foreach: "{{topics}}"
+        foreach: "{{prep_result.topics}}"
         parallel: true
         as: "topic"
         recipe: "@dot-graph:recipes/discovery-investigate-topic.yaml"
@@ -309,7 +310,7 @@ stages:
       # -----------------------------------------------------------------------
       - id: "reconcile-modules"
         type: "recipe"
-        foreach: "{{topics}}"
+        foreach: "{{prep_result.topics}}"
         parallel: true
         as: "topic"
         recipe: "@dot-graph:recipes/discovery-synthesize-module.yaml"
