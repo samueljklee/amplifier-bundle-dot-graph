@@ -373,6 +373,7 @@ stages:
           }
 
           last_run_path = Path(output_dir) / "last-run.json"
+          last_run_path.parent.mkdir(parents=True, exist_ok=True)
           last_run_path.write_text(json.dumps(metadata, indent=2))
           print(json.dumps({"written": str(last_run_path), **metadata}))
           EOF
