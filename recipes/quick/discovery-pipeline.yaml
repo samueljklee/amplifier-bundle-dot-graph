@@ -201,6 +201,40 @@ stages:
             ...
           ]
 
+      # -----------------------------------------------------------------------
+      # Step 4: Save topics to disk — persist {{topics}} as topics.json
+      # Writes the agent-selected topics to topics.json so downstream stages
+      # can read from file instead of template-serialized context variables.
+      # Uses ast.literal_eval fallback in case the template engine serializes
+      # the topic list as Python repr instead of JSON.
+      # Also re-assigns {{topics}} with clean JSON for approval_gate Jinja2
+      # iteration ({% for topic in topics %}).
+      # Skipped if change-detect determined no changes.
+      # -----------------------------------------------------------------------
+      - id: "save-topics"
+        condition: "{{change_result.tier}} != 'skip'"
+        type: "bash"
+        output: "topics"
+        parse_json: true
+        timeout: 15
+        command: |
+          python3 - <<'EOF'
+          import json
+          from pathlib import Path
+
+          output_dir = "{{change_result.output_dir}}"
+          topics_json = r"""{{topics}}"""
+          try:
+              topics = json.loads(topics_json)
+          except Exception:
+              import ast
+              topics = ast.literal_eval(topics_json)
+          topics_path = Path(output_dir) / "topics.json"
+          topics_path.parent.mkdir(parents=True, exist_ok=True)
+          topics_path.write_text(json.dumps(topics, indent=2))
+          print(json.dumps(topics))
+          EOF
+
     approval_gate:
       required: true
       prompt: |

@@ -1,0 +1,83 @@
+name: "discovery-pipeline"
+description: >
+  Dispatcher for Parallax Discovery codebase analysis. Routes to either the
+  quick or deep discovery pipeline based on the 'mode' context variable.
+  Quick mode runs a lightweight 3-stage pipeline with approval gates.
+  Deep mode runs a dual-strategy (top-down + bottom-up) pipeline with
+  approval gates and optional strategy combination. Validates mode before
+  dispatch and forwards all relevant context variables to the selected
+  sub-recipe.
+version: "1.0.0"
+author: "DOT Graph Bundle"
+tags: ["discovery", "pipeline", "dispatcher", "architecture", "dot-graph"]
+
+recursion:
+  max_depth: 4
+  max_total_steps: 150
+
+context:
+  repo_path: ""                          # Required: path to target repository
+  mode: "quick"                          # Optional: quick | deep (default: quick)
+  fidelity: "standard"                   # Optional: quick | standard | deep (default: standard)
+  output_dir: "{{repo_path}}/.discovery" # Optional: defaults to {{repo_path}}/.discovery
+  render_png: "true"                     # Optional: render assembled DOTs to PNG (default: true)
+  node_target: "25"                      # Optional: target node count per diagram (default: 25)
+  strategies: "both"                     # Optional (deep only): topdown | bottomup | both (default: both)
+
+steps:
+  # ---------------------------------------------------------------------------
+  # Step 1: Validate mode — fail fast if mode is not "quick" or "deep"
+  # ---------------------------------------------------------------------------
+  - id: "validate-mode"
+    type: "bash"
+    output: "mode_check"
+    parse_json: true
+    timeout: 5
+    command: |
+      python3 - <<'EOF'
+      import json, sys
+      mode = "{{mode}}"
+      if mode not in ("quick", "deep"):
+          print(
+              f'ERROR: Invalid mode "{mode}". Must be "quick" or "deep".',
+              file=sys.stderr,
+          )
+          sys.exit(1)
+      print(json.dumps({"mode": mode, "valid": True}))
+      EOF
+
+  # ---------------------------------------------------------------------------
+  # Step 2: Route to quick pipeline
+  # Forwards all shared context variables. Does NOT pass 'strategies'
+  # (quick mode does not accept that variable).
+  # ---------------------------------------------------------------------------
+  - id: "run-quick"
+    type: "recipe"
+    condition: "{{mode}} == 'quick'"
+    recipe: "@dot-graph:recipes/quick/discovery-pipeline.yaml"
+    context:
+      repo_path: "{{repo_path}}"
+      fidelity: "{{fidelity}}"
+      output_dir: "{{output_dir}}"
+      render_png: "{{render_png}}"
+      node_target: "{{node_target}}"
+    output: "pipeline_result"
+
+  # ---------------------------------------------------------------------------
+  # Step 3: Route to deep pipeline
+  # Forwards all shared context variables plus 'strategies' (deep-only).
+  # ---------------------------------------------------------------------------
+  - id: "run-deep"
+    type: "recipe"
+    condition: "{{mode}} == 'deep'"
+    recipe: "@dot-graph:recipes/deep/discovery-pipeline.yaml"
+    context:
+      repo_path: "{{repo_path}}"
+      fidelity: "{{fidelity}}"
+      output_dir: "{{output_dir}}"
+      render_png: "{{render_png}}"
+      node_target: "{{node_target}}"
+      strategies: "{{strategies}}"
+    output: "pipeline_result"
+
+final_output: "pipeline_result"
